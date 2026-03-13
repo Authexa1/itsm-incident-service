@@ -1,0 +1,106 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# DEV PROFILE  —  application-dev.yml
+#
+# Activate with:  --spring.profiles.active=dev
+#                 or  SPRING_PROFILES_ACTIVE=dev
+#
+# Requires ZERO external services. Fully self-contained for local testing.
+# ─────────────────────────────────────────────────────────────────────────────
+
+server:
+  port: 8081
+
+spring:
+  # ── H2 In-Memory Database (replaces Azure SQL) ─────────────────────────────
+  datasource:
+    url: jdbc:h2:mem:itsm_incidents;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MSSQLServer
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  h2:
+    console:
+      enabled: true                     # http://localhost:8081/h2-console
+      path: /h2-console
+      settings:
+        web-allow-others: false
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop             # auto-creates schema from entities in dev
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: false                      # disable Flyway — JPA auto-DDL handles it in dev
+
+  # ── In-Memory Cache (replaces Redis) ─────────────────────────────────────
+  cache:
+    type: simple                        # Spring's ConcurrentMapCache — no Redis needed
+
+  # ── Kafka: disabled in dev (use embedded or mock) ─────────────────────────
+  kafka:
+    producer:
+      bootstrap-servers: localhost:9092
+    consumer:
+      bootstrap-servers: localhost:9092
+      auto-offset-reset: earliest
+
+  # ── Disable Cloud Config import ───────────────────────────────────────────
+  config:
+    import: "optional:"                 # don't try to reach Config Server
+
+# ── Override azure.sql values with H2 stubs (so @Value injection doesn't fail)
+azure:
+  sql:
+    host: localhost
+    port: 1433
+    database: itsm_dev
+    username: sa
+    password: ""
+    encrypt: false
+    trustServerCertificate: true
+
+# ── Override Redis values (won't be used — cache type is 'simple') ─────────
+redis:
+  host: localhost
+  port: 6379
+  password: ""
+  ssl: false
+
+# ── Kafka ──────────────────────────────────────────────────────────────────
+kafka:
+  bootstrap-servers: localhost:9092
+  security:
+    protocol: PLAINTEXT
+
+# ── Eureka: run standalone (don't register) ──────────────────────────────
+eureka:
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+
+# ── JWT: valid dev secret (exactly 32+ chars) ────────────────────────────
+jwt:
+  secret: "dev-secret-key-32chars-minimum-ok"
+
+# ── Feign: point to localhost stubs (or disable circuit breaker) ─────────
+resilience4j:
+  circuitbreaker:
+    instances:
+      slaService:
+        sliding-window-size: 4
+        failure-rate-threshold: 100     # never open in dev
+      userService:
+        sliding-window-size: 4
+        failure-rate-threshold: 100
+
+# ── Logging: verbose in dev ───────────────────────────────────────────────
+logging:
+  level:
+    root: INFO
+    com.itsm.incident: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.springframework.security: DEBUG

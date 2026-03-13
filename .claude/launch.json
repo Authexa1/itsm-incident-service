@@ -1,0 +1,33 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "incident-service",
+      "runtimeExecutable": "mvn",
+      "runtimeArgs": ["-f", "/Users/murarimirthipati/Downloads/itsm-incident-service 5/pom.xml", "spring-boot:run", "-Dspring-boot.run.arguments=--spring.profiles.active=dev", "-Dspring-boot.run.jvmArguments=-Xms256m -Xmx512m"],
+      "port": 8081,
+      "autoPort": false
+    },
+    {
+      "name": "api-gateway",
+      "runtimeExecutable": "mvn",
+      "runtimeArgs": ["-f", "/Users/murarimirthipati/Downloads/itsm-api-gateway/pom.xml", "spring-boot:run", "-Dspring-boot.run.arguments=--spring.profiles.active=dev", "-Dspring-boot.run.jvmArguments=-Xms256m -Xmx512m"],
+      "port": 8080,
+      "autoPort": false
+    },
+    {
+      "name": "sla-service",
+      "runtimeExecutable": "mvn",
+      "runtimeArgs": ["-f", "/Users/murarimirthipati/Downloads/itsm-sla-service/pom.xml", "spring-boot:run", "-Dspring-boot.run.arguments=--spring.profiles.active=dev", "-Dspring-boot.run.jvmArguments=-Xms256m -Xmx512m"],
+      "port": 8082,
+      "autoPort": false
+    },
+    {
+      "name": "notification-service",
+      "runtimeExecutable": "mvn",
+      "runtimeArgs": ["-f", "/Users/murarimirthipati/Downloads/itsm-notification-service/pom.xml", "spring-boot:run", "-Dspring-boot.run.arguments=--spring.profiles.active=dev", "-Dspring-boot.run.jvmArguments=-Xms256m -Xmx512m"],
+      "port": 8083,
+      "autoPort": false
+    }
+  ]
+}

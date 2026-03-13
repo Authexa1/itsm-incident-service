@@ -1,0 +1,168 @@
+server:
+  port: 8081
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: incident-service
+
+  # ── Azure SQL (MS SQL Server on Azure VM) ───────────────────────────────────
+  # Uncomment and replace with your Azure VM IP / domain
+  jpa:
+    database-platform: org.hibernate.dialect.SQLServerDialect
+    hibernate:
+      ddl-auto: validate            # NEVER use create/create-drop in production
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        generate_statistics: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    validate-on-migrate: true
+    sql-migration-prefix: V
+    sql-migration-separator: __
+    sql-migration-suffixes: .sql
+
+  # ── Redis (Azure Cache for Redis or VM Redis) ──────────────────────────────
+  data:
+    redis:
+      repositories:
+        enabled: false              # We manage Redis manually via RedisConfig
+
+  # ── Kafka / Azure Event Hubs ───────────────────────────────────────────────
+  kafka:
+    producer:
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+  # ── Cloud Config (optional, enable if you have Spring Cloud Config Server) ─
+  config:
+    import: optional:configserver:http://config-server:8888
+
+  # ── Eureka Service Discovery ───────────────────────────────────────────────
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+      client:
+        config:
+          default:
+            connect-timeout: 5000
+            read-timeout: 10000
+            logger-level: BASIC
+
+# ── Azure SQL Connection Properties ─────────────────────────────────────────
+# Replace these with your actual Azure VM IP / SQL Server details
+azure:
+  sql:
+    host: ${AZURE_SQL_HOST:your-azure-vm-ip}
+    port: ${AZURE_SQL_PORT:1433}
+    database: ${AZURE_SQL_DB:itsm_incidents}
+    username: ${AZURE_SQL_USER:itsm_user}
+    password: ${AZURE_SQL_PASSWORD:your_password}
+    encrypt: ${AZURE_SQL_ENCRYPT:true}
+    trustServerCertificate: ${AZURE_SQL_TRUST_CERT:false}  # set true if using self-signed cert on VM
+
+# ── Redis Connection Properties ──────────────────────────────────────────────
+redis:
+  host: ${REDIS_HOST:your-redis-host.redis.cache.windows.net}
+  port: ${REDIS_PORT:6380}
+  password: ${REDIS_PASSWORD:your_redis_key}
+  ssl: ${REDIS_SSL:true}    # false for VM-hosted Redis without SSL
+
+# ── Kafka Properties ──────────────────────────────────────────────────────────
+kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  # For Azure Event Hubs uncomment below:
+  # security:
+  #   protocol: SASL_SSL
+  # sasl:
+  #   mechanism: PLAIN
+  #   jaas:
+  #     config: >
+  #       org.apache.kafka.common.security.plain.PlainLoginModule required
+  #       username="$ConnectionString"
+  #       password="<YOUR_EVENT_HUB_CONNECTION_STRING>";
+
+# ── Eureka ──────────────────────────────────────────────────────────────────
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${random.uuid}
+
+# ── JWT ──────────────────────────────────────────────────────────────────────
+jwt:
+  secret: ${JWT_SECRET:your-256-bit-secret-key-replace-in-production-min-32-chars}
+
+# ── Resilience4j Circuit Breakers ────────────────────────────────────────────
+resilience4j:
+  circuitbreaker:
+    instances:
+      slaService:
+        register-health-indicator: true
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+      userService:
+        register-health-indicator: true
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+
+# ── Actuator / Monitoring ─────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${ENVIRONMENT:local}
+  tracing:
+    sampling:
+      probability: 1.0  # 100% sampling; reduce in production (e.g. 0.1)
+
+# ── SpringDoc (Swagger) ───────────────────────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+    display-request-duration: true
+    try-it-out-enabled: true
+
+# ── Logging ───────────────────────────────────────────────────────────────────
+logging:
+  level:
+    root: INFO
+    com.itsm.incident: DEBUG
+    org.hibernate.SQL: WARN
+    org.springframework.security: WARN
+    org.apache.kafka: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] [%X{traceId}] %-5level %logger{36} - %msg%n"
